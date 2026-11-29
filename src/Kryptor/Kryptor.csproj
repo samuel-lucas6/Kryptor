@@ -11,7 +11,7 @@
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
     <PublishReadyToRunShowWarnings>true</PublishReadyToRunShowWarnings>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
     <StartupObject>Kryptor.Program</StartupObject>
     <AssemblyName>kryptor</AssemblyName>
