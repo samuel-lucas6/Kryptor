@@ -36,6 +36,9 @@ public static class DecryptFile
             Span<byte> nonce = stackalloc byte[ChaCha20.NonceSize]; nonce.Clear();
             Span<byte> header = DecryptHeader(inputFile, nonce, fileKey, wrappedFileKeys);
             long plaintextLength = BinaryPrimitives.ReadInt64LittleEndian(header[..Constants.Int64BytesLength]);
+            if (plaintextLength < 0 || plaintextLength > inputFile.Length - Constants.FileHeadersLength) {
+                throw new CryptographicException("Invalid stored file length.");
+            }
             Span<byte> fileName = stackalloc byte[Constants.FileNameHeaderLength];
             header.Slice(Constants.Int64BytesLength, Constants.FileNameHeaderLength).CopyTo(fileName);
             int fileNameLength = Iso78164Padding.GetUnpaddedBufferSize(fileName, fileName.Length);
@@ -107,6 +110,9 @@ public static class DecryptFile
             ChaCha20Poly1305.Decrypt(plaintextChunk, ciphertextChunk, nonce, fileKey);
             ConstantTime.Increment(counter);
             outputFile.Write(plaintextChunk);
+        }
+        if (outputFile.Length < plaintextLength) {
+            throw new CryptographicException("Decrypted file is smaller than the stored file length.");
         }
         outputFile.SetLength(plaintextLength);
     }
