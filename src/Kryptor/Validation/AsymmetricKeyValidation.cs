@@ -128,7 +128,9 @@ public static class AsymmetricKeyValidation
         {
             using var streamReader = new StreamReader(publicKeyPath);
             string[] encodedPublicKey = streamReader.ReadLine()?.TrimStart().Split(" ");
-            return Encodings.FromBase64(encodedPublicKey?[0]);
+            byte[] publicKey = new byte[Encodings.GetFromBase64BufferSize(encodedPublicKey?[0])];
+            Encodings.FromBase64(publicKey, encodedPublicKey?[0]);
+            return publicKey;
         }
         catch (Exception ex) when (ExceptionFilters.StringKey(ex))
         {
@@ -146,7 +148,8 @@ public static class AsymmetricKeyValidation
         {
             var publicKeys = new List<byte[]>();
             foreach (string encodedPublicKey in encodedPublicKeys) {
-                byte[] publicKey = Encodings.FromBase64(encodedPublicKey);
+                byte[] publicKey = new byte[Encodings.GetFromBase64BufferSize(encodedPublicKey)];
+                Encodings.FromBase64(publicKey, encodedPublicKey);
                 ValidateEncryptionKeyAlgorithm(publicKey);
                 publicKey = publicKey[Constants.Curve25519KeyHeader.Length..];
                 CheckIfDuplicate(publicKeys, publicKey);
@@ -169,7 +172,8 @@ public static class AsymmetricKeyValidation
     {
         try
         {
-            Span<byte> publicKey = Encodings.FromBase64(encodedPublicKey);
+            Span<byte> publicKey = new byte[Encodings.GetFromBase64BufferSize(encodedPublicKey)];
+            Encodings.FromBase64(publicKey, encodedPublicKey);
             ValidateSigningKeyAlgorithm(publicKey);
             return publicKey[Constants.Ed25519KeyHeader.Length..];
         }
@@ -245,7 +249,9 @@ public static class AsymmetricKeyValidation
         {
             using var streamReader = new StreamReader(privateKeyPath);
             string[] encodedPrivateKey = streamReader.ReadLine()?.TrimStart().Split(" ");
-            return Encodings.FromBase64(encodedPrivateKey?[0]);
+            Span<byte> encryptedPrivateKey = new byte[Encodings.GetFromBase64BufferSize(encodedPrivateKey?[0])];
+            Encodings.FromBase64(encryptedPrivateKey, encodedPrivateKey?[0]);
+            return encryptedPrivateKey;
         }
         catch (Exception ex) when (ExceptionFilters.StringKey(ex))
         {

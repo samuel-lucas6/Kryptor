@@ -69,11 +69,16 @@ public static class PassphrasePrompt
 
     private static Span<byte> UseRandomPassphrase()
     {
-        char[] passphrase = SecureRandom.GetPassphrase(wordCount: 8, separatorChar: '-', capitalize: false, includeNumber: false);
+        const int wordCount = 8;
+        Span<char> passphrase = stackalloc char[SecureRandom.GetPassphraseBufferSize((int)SecureRandom.LongestWordSize.EffLong, wordCount)];
+        SecureRandom.GeneratePassphrase(passphrase, out int passphraseSize, wordCount, separatorChar: '-', capitalize: false, includeNumber: false);
+
         Console.Write("Randomly generated passphrase: ");
         Console.WriteLine(passphrase);
         Console.WriteLine();
-        return Encoding.UTF8.GetBytes(passphrase);
+        Span<byte> passphraseBytes = GC.AllocateArray<byte>(passphraseSize, pinned: true);
+        Encoding.UTF8.GetBytes(passphrase[..passphraseSize], passphraseBytes);
+        return passphraseBytes;
     }
 
     public static Span<byte> EnterYourPassphrase(bool isPrivateKey = false)

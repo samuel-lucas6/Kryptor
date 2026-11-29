@@ -145,7 +145,7 @@ public static class FileEncryption
                     blake2b.Finalize(ephemeralSharedSecret);
                     CryptographicOperations.ZeroMemory(xCoordinate);
 
-                    X25519.DeriveSenderSharedKey(sharedSecret, senderPrivateKey, recipientPublicKey, preSharedKey);
+                    X25519.DeriveSenderSharedKey(sharedSecret, senderPrivateKey, recipientPublicKey, personalization: ReadOnlySpan<byte>.Empty, preSharedKey);
                     Spans.Concat(inputKeyingMaterial, ephemeralSharedSecret, sharedSecret);
                     BLAKE2b.DeriveKey(headerKey, inputKeyingMaterial, Constants.Personalisation, salt, info: ephemeralPublicKey);
                     CryptographicOperations.ZeroMemory(ephemeralSharedSecret);
@@ -199,7 +199,7 @@ public static class FileEncryption
                 crypto_elligator_map(unhiddenEphemeralPublicKey, ephemeralPublicKey);
 
                 SecureRandom.Fill(salt);
-                X25519.DeriveSenderSharedKey(ephemeralSharedSecret, privateKey, unhiddenEphemeralPublicKey, preSharedKey);
+                X25519.DeriveSenderSharedKey(ephemeralSharedSecret, privateKey, unhiddenEphemeralPublicKey, personalization: ReadOnlySpan<byte>.Empty, preSharedKey);
                 BLAKE2b.DeriveKey(headerKey, ephemeralSharedSecret, Constants.Personalisation, salt, info: ephemeralPublicKey);
                 CryptographicOperations.ZeroMemory(ephemeralSharedSecret);
 
@@ -233,7 +233,15 @@ public static class FileEncryption
 
     private static void EncryptInputFile(string inputFilePath, bool isDirectory, Span<byte> salt, Span<byte> ephemeralPublicKey, Span<byte> wrappedFileKeys, Span<byte> fileKey)
     {
-        string outputFilePath = !Globals.EncryptFileNames ? inputFilePath + Constants.EncryptedExtension : FileHandling.ReplaceFileName(inputFilePath, SecureRandom.GetString(Constants.RandomFileNameLength));
+        string outputFilePath;
+        if (!Globals.EncryptFileNames) {
+            outputFilePath = inputFilePath + Constants.EncryptedExtension;
+        }
+        else {
+            Span<char> randomString = stackalloc char[Constants.RandomFileNameLength];
+            SecureRandom.GenerateString(randomString, SecureRandom.AlphabeticChars);
+            outputFilePath = FileHandling.ReplaceFileName(inputFilePath, randomString.ToString());
+        }
         outputFilePath = FileHandling.GetUniqueFilePath(outputFilePath);
         DisplayMessage.InputToOutput("Encrypting", inputFilePath, outputFilePath);
 

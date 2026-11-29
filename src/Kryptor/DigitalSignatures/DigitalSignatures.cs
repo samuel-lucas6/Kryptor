@@ -50,9 +50,8 @@ public static class DigitalSignatures
         if (!prehash) {
             return File.ReadAllBytes(filePath);
         }
-        using var fileStream = new FileStream(filePath, FileHandling.GetFileStreamReadOptions(filePath));
         Span<byte> hash = new byte[BLAKE2b.MaxHashSize];
-        BLAKE2b.ComputeHash(hash, fileStream);
+        FileHandling.HashFile(hash, filePath);
         return hash;
     }
 

@@ -35,7 +35,12 @@ public static class AsymmetricKeys
         Span<byte> fullPublicKey = stackalloc byte[Constants.Curve25519KeyHeader.Length + publicKey.Length];
         Spans.Concat(fullPublicKey, Constants.Curve25519KeyHeader, publicKey);
         Span<byte> encryptedPrivateKey = PrivateKey.Encrypt(privateKey, passphrase, Constants.Curve25519KeyHeader);
-        return (Encodings.ToBase64(fullPublicKey), Encodings.ToBase64(encryptedPrivateKey));
+
+        Span<char> publicKeyString = stackalloc char[Encodings.GetToBase64BufferSize(fullPublicKey)];
+        Span<char> privateKeyString = stackalloc char[Encodings.GetToBase64BufferSize(encryptedPrivateKey)];
+        Encodings.ToBase64(publicKeyString, fullPublicKey);
+        Encodings.ToBase64(privateKeyString, encryptedPrivateKey);
+        return (publicKeyString.ToString(), privateKeyString.ToString());
     }
 
     public static (string publicKey, string privateKey) GenerateSigningKeyPair(Span<byte> passphrase)
@@ -49,7 +54,12 @@ public static class AsymmetricKeys
         Span<byte> fullPublicKey = stackalloc byte[Constants.Ed25519KeyHeader.Length + publicKey.Length];
         Spans.Concat(fullPublicKey, Constants.Ed25519KeyHeader, publicKey);
         Span<byte> encryptedPrivateKey = PrivateKey.Encrypt(privateKey, passphrase, Constants.Ed25519KeyHeader);
-        return (Encodings.ToBase64(fullPublicKey), Encodings.ToBase64(encryptedPrivateKey));
+
+        Span<char> publicKeyString = stackalloc char[Encodings.GetToBase64BufferSize(fullPublicKey)];
+        Span<char> privateKeyString = stackalloc char[Encodings.GetToBase64BufferSize(encryptedPrivateKey)];
+        Encodings.ToBase64(publicKeyString, fullPublicKey);
+        Encodings.ToBase64(privateKeyString, encryptedPrivateKey);
+        return (publicKeyString.ToString(), privateKeyString.ToString());
     }
 
     public static (string publicKeyPath, string privateKeyPath) ExportKeyPair(string directoryPath, string fileName, string publicKey, string privateKey, string comment)
@@ -108,7 +118,7 @@ public static class AsymmetricKeys
     public static Span<byte> GetEd25519PublicKey(Span<byte> privateKey)
     {
         Span<byte> publicKey = stackalloc byte[Ed25519.PublicKeySize];
-        Ed25519.ComputePublicKey(publicKey, privateKey);
+        Ed25519.GetPublicKey(publicKey, privateKey);
 
         Span<byte> fullPublicKey = new byte[Constants.Ed25519KeyHeader.Length + publicKey.Length];
         Spans.Concat(fullPublicKey, Constants.Ed25519KeyHeader, publicKey);

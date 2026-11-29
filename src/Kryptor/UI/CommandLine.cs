@@ -221,7 +221,9 @@ public static class CommandLine
             };
             CryptographicOperations.ZeroMemory(privateKey);
 
-            string publicKeyString = Encodings.ToBase64(publicKey);
+            Span<char> encodedPublicKey = stackalloc char[Encodings.GetToBase64BufferSize(publicKey)];
+            Encodings.ToBase64(encodedPublicKey, publicKey);
+            string publicKeyString = encodedPublicKey.ToString();
             string publicKeyPath = AsymmetricKeys.ExportPublicKey(privateKeyPath, publicKeyString);
             DisplayMessage.PublicKey(publicKeyString, publicKeyPath);
         }
@@ -248,7 +250,10 @@ public static class CommandLine
 
             passphrase = PassphrasePrompt.GetNewPassphrase(passphrase: Span<byte>.Empty);
             Span<byte> encryptedPrivateKey = PrivateKey.Encrypt(privateKey, passphrase, keyAlgorithm);
-            string privateKeyString = Encodings.ToBase64(encryptedPrivateKey);
+
+            Span<char> encodedPrivateKey = stackalloc char[Encodings.GetToBase64BufferSize(encryptedPrivateKey)];
+            Encodings.ToBase64(encodedPrivateKey, encryptedPrivateKey);
+            string privateKeyString = encodedPrivateKey.ToString();
 
             bool isEncryptionKey = keyAlgorithm.SequenceEqual(Constants.Curve25519KeyHeader);
             string comment = AsymmetricKeys.ReadKeyFileComment(privateKeyPath, isEncryptionKey ? Constants.EncryptionPrivateKeyLength : Constants.SigningPrivateKeyLength);

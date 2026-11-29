@@ -33,7 +33,7 @@ public static class SymmetricKeyValidation
         }
         Span<byte> symmetricKeyBytes = GC.AllocateArray<byte>(Encoding.UTF8.GetMaxByteCount(symmetricKey.Length), pinned: true);
         int bytesEncoded = Encoding.UTF8.GetBytes(symmetricKey, symmetricKeyBytes);
-        if (ConstantTime.Equals(symmetricKeyBytes[..bytesEncoded], Encoding.UTF8.GetBytes(" "))) {
+        if (ConstantTime.Equals(symmetricKeyBytes[..bytesEncoded], " "u8)) {
             return GenerateKeyString();
         }
         if (symmetricKey.EndsWith(Constants.Base64Padding)) {
@@ -45,7 +45,9 @@ public static class SymmetricKeyValidation
             return ReadKeyfile(symmetricKey);
         }
         if (Directory.Exists(symmetricKey)) {
-            symmetricKey = Path.Combine(symmetricKey, SecureRandom.GetString(Constants.RandomFileNameLength));
+            Span<char> randomString = stackalloc char[Constants.RandomFileNameLength];
+            SecureRandom.GenerateString(randomString, SecureRandom.AlphabeticChars);
+            symmetricKey = Path.Combine(symmetricKey, randomString.ToString());
         }
         if (!symmetricKey.EndsWith(Constants.KeyfileExtension)) {
             symmetricKey += Constants.KeyfileExtension;
@@ -67,7 +69,9 @@ public static class SymmetricKeyValidation
         SecureRandom.Fill(key);
         Span<byte> keyString = stackalloc byte[Constants.SymmetricKeyHeader.Length + key.Length];
         Spans.Concat(keyString, Constants.SymmetricKeyHeader, key);
-        DisplayMessage.SymmetricKey(Encodings.ToBase64(keyString));
+        Span<char> encodedSymmetricKey = stackalloc char[Encodings.GetToBase64BufferSize(keyString)];
+        Encodings.ToBase64(encodedSymmetricKey, keyString);
+        DisplayMessage.SymmetricKey(encodedSymmetricKey.ToString());
         CryptographicOperations.ZeroMemory(keyString);
         return key;
     }
@@ -98,7 +102,8 @@ public static class SymmetricKeyValidation
             if (encodedSymmetricKey.Length != Constants.SymmetricKeyLength) {
                 throw new ArgumentException(ErrorMessages.InvalidSymmetricKey);
             }
-            Span<byte> symmetricKey = Encodings.FromBase64(encodedSymmetricKey);
+            Span<byte> symmetricKey = GC.AllocateArray<byte>(Encodings.GetFromBase64BufferSize(encodedSymmetricKey), pinned: true);
+            Encodings.FromBase64(symmetricKey, encodedSymmetricKey);
             Span<byte> keyHeader = symmetricKey[..Constants.SymmetricKeyHeader.Length];
             if (!ConstantTime.Equals(keyHeader, Constants.SymmetricKeyHeader)) {
                 throw new NotSupportedException("This isn't a symmetric key.");
@@ -116,9 +121,8 @@ public static class SymmetricKeyValidation
     {
         try
         {
-            using var keyfile = new FileStream(keyfilePath, FileHandling.GetFileStreamReadOptions(keyfilePath));
             Span<byte> hash = new byte[Constants.KeyfileLength];
-            BLAKE2b.ComputeHash(hash, keyfile);
+            FileHandling.HashFile(hash, keyfilePath);
             return hash;
         }
         catch (Exception ex) when (ExceptionFilters.FileAccess(ex))

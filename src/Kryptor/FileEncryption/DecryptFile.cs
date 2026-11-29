@@ -38,7 +38,7 @@ public static class DecryptFile
             long plaintextLength = BinaryPrimitives.ReadInt64LittleEndian(header[..Constants.Int64BytesLength]);
             Span<byte> fileName = stackalloc byte[Constants.FileNameHeaderLength];
             header.Slice(Constants.Int64BytesLength, Constants.FileNameHeaderLength).CopyTo(fileName);
-            int fileNameLength = Padding.GetUnpaddedLength(fileName, fileName.Length);
+            int fileNameLength = Iso78164Padding.GetUnpaddedBufferSize(fileName, fileName.Length);
             bool isDirectory = BitConverter.ToBoolean(header[^Constants.BoolBytesLength..]);
             CryptographicOperations.ZeroMemory(header);
 

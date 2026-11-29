@@ -102,7 +102,7 @@ public static class EncryptFile
     {
         Span<byte> paddedFileName = new byte[Constants.FileNameHeaderLength];
         if (!Globals.EncryptFileNames) {
-            Padding.Fill(paddedFileName);
+            Iso78164Padding.Fill(paddedFileName);
             return paddedFileName;
         }
 
@@ -111,7 +111,7 @@ public static class EncryptFile
         if (bytesEncoded > paddedFileName.Length - 1) {
             throw new ArgumentException("The encoded file name is too long to be stored. Please rename the file.");
         }
-        Padding.Pad(paddedFileName, fileNameBytes[..bytesEncoded], paddedFileName.Length);
+        Iso78164Padding.Pad(paddedFileName, fileNameBytes[..bytesEncoded], paddedFileName.Length);
         return paddedFileName;
     }
 

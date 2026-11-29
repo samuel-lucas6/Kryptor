@@ -20,6 +20,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.IO.Compression;
+using Geralt;
 
 namespace Kryptor;
 
@@ -84,6 +85,19 @@ public static class FileHandling
             Options = FileOptions.None,
             PreallocationSize = preAllocationSize
         };
+    }
+
+    public static void HashFile(Span<byte> hash, string filePath)
+    {
+        using var fileStream = new FileStream(filePath, GetFileStreamReadOptions(filePath));
+        using var blake2b = new IncrementalBLAKE2b(hash.Length);
+        int bytesRead;
+        Span<byte> buffer = GC.AllocateArray<byte>(4096, pinned: true);
+        while ((bytesRead = fileStream.Read(buffer)) > 0) {
+            blake2b.Update(buffer[..bytesRead]);
+        }
+        SecureMemory.ZeroMemory(buffer);
+        blake2b.Finalize(hash);
     }
 
     public static void OverwriteFile(string fileToDelete, string fileToCopy)
