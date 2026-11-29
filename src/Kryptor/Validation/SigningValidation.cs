@@ -152,9 +152,9 @@ public static class SigningValidation
     {
         if (!signatureFilePath.EndsWith(Constants.SignatureExtension)) { return WrongSignatureExtension; }
         if (!File.Exists(signatureFilePath)) { return "This signature file doesn't exist."; }
-        bool? validMagicBytes = IsValidSignatureFile(signatureFilePath, out bool? validVersion);
-        if (validMagicBytes == null) { return SignatureFileInaccessible; }
-        if (validMagicBytes == false) { return "Invalid signature file format."; }
+        bool? validFileFormat = IsValidSignatureFile(signatureFilePath, out bool? validVersion);
+        if (validFileFormat == null) { return SignatureFileInaccessible; }
+        if (validFileFormat == false) { return "Invalid signature file format."; }
         return validVersion == false ? "Invalid signature file version." : null;
     }
 
@@ -162,7 +162,11 @@ public static class SigningValidation
     {
         try
         {
-            using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0);
+            using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (fileStream.Length > Constants.MaxSignatureFileLength) {
+                validVersion = false;
+                return false;
+            }
             Span<byte> magicBytes = stackalloc byte[Constants.SignatureMagicBytes.Length];
             fileStream.Read(magicBytes);
             Span<byte> version = stackalloc byte[Constants.SignatureVersion.Length];

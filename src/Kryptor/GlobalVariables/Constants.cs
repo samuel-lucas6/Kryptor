@@ -81,4 +81,5 @@ public static class Constants
     public static readonly byte[] SignatureMagicBytes = Encoding.UTF8.GetBytes("SIGNATURE");
     public static readonly byte[] SignatureVersion = { 1, 0 };
     public const int MaxCommentLength = 500;
+    public static readonly int MaxSignatureFileLength = SignatureMagicBytes.Length + SignatureVersion.Length + BoolBytesLength + (Ed25519.SignatureSize * 2) + Encoding.UTF8.GetMaxByteCount(MaxCommentLength);
 }
